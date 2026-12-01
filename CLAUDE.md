@@ -4,7 +4,7 @@
 A simple calculator web app. Everything (HTML, CSS, JS) lives in `index.html`,
 with no dependencies or build step.
 
-- Supports + − × ÷, %, ±, decimals, chained operations (evaluated left to right).
+- Supports + − × ÷, %, ±, √ (square root), decimals, chained operations (evaluated left to right).
 - Keyboard: digits, + - * /, Enter or = (equals), Backspace, Esc (clear).
 - Results are rounded to 12 significant digits to hide float noise (0.1 + 0.2 = 0.3).
 - Division by zero shows "Error".

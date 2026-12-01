@@ -77,7 +77,6 @@
     button.op { background: #ff9f0a; }
     button.op.active { background: #ffffff; color: #ff9f0a; }
     button.equals { background: #34c759; }
-    button.zero { grid-column: span 2; }
   </style>
 </head>
 <body>
@@ -107,7 +106,8 @@
       <button data-digit="3">3</button>
       <button class="op" data-op="+">+</button>
 
-      <button class="zero" data-digit="0">0</button>
+      <button class="fn" data-action="sqrt">√</button>
+      <button data-digit="0">0</button>
       <button data-action="decimal">.</button>
       <button class="equals" data-action="equals">=</button>
     </div>
@@ -198,6 +198,12 @@
       state.current = format(parseFloat(state.current) / 100);
     }
 
+    // Negative input gives NaN, which format() shows as "Error"
+    function sqrt() {
+      if (state.current === "Error") return;
+      state.current = format(Math.sqrt(parseFloat(state.current)));
+    }
+
     function backspace() {
       if (state.resetNext || state.current === "Error") return;
       state.current = state.current.length > 1 && state.current !== "-0"
@@ -225,6 +231,7 @@
       else if (key === "clear") clearAll();
       else if (key === "sign") toggleSign();
       else if (key === "%") percent();
+      else if (key === "sqrt") sqrt();
       else if (key === "back") backspace();
       else return;
       render(keepExpression);
@@ -236,7 +243,7 @@
       const { digit, op, action } = btn.dataset;
       if (digit) handle(digit);
       else if (op) handle(op);
-      else handle({ clear: "clear", sign: "sign", percent: "%", decimal: ".", equals: "=" }[action]);
+      else handle({ clear: "clear", sign: "sign", percent: "%", sqrt: "sqrt", decimal: ".", equals: "=" }[action]);
       btn.blur();
     });
 
