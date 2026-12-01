@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1e1f24;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .calculator {
+      width: 320px;
+      background: #2b2d35;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+    }
+
+    .display {
+      background: #1a1b20;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      text-align: right;
+      min-height: 96px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+    }
+
+    .expression {
+      color: #8a8d99;
+      font-size: 16px;
+      min-height: 20px;
+      white-space: nowrap;
+    }
+
+    .result {
+      color: #ffffff;
+      font-size: 40px;
+      font-weight: 300;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      height: 62px;
+      border: none;
+      border-radius: 12px;
+      font-size: 22px;
+      cursor: pointer;
+      background: #3a3d48;
+      color: #ffffff;
+      transition: filter 0.1s, transform 0.05s;
+    }
+
+    button:hover { filter: brightness(1.15); }
+    button:active { transform: scale(0.96); }
+
+    button.fn { background: #555967; }
+    button.op { background: #ff9f0a; }
+    button.op.active { background: #ffffff; color: #ff9f0a; }
+    button.equals { background: #34c759; }
+    button.zero { grid-column: span 2; }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="display">
+      <div class="expression" id="expression"></div>
+      <div class="result" id="result">0</div>
+    </div>
+    <div class="keys">
+      <button class="fn" data-action="clear">AC</button>
+      <button class="fn" data-action="sign">±</button>
+      <button class="fn" data-action="percent">%</button>
+      <button class="op" data-op="/">÷</button>
+
+      <button data-digit="7">7</button>
+      <button data-digit="8">8</button>
+      <button data-digit="9">9</button>
+      <button class="op" data-op="*">×</button>
+
+      <button data-digit="4">4</button>
+      <button data-digit="5">5</button>
+      <button data-digit="6">6</button>
+      <button class="op" data-op="-">−</button>
+
+      <button data-digit="1">1</button>
+      <button data-digit="2">2</button>
+      <button data-digit="3">3</button>
+      <button class="op" data-op="+">+</button>
+
+      <button class="zero" data-digit="0">0</button>
+      <button data-action="decimal">.</button>
+      <button class="equals" data-action="equals">=</button>
+    </div>
+  </div>
+
+  <script>
+    const SYMBOLS = { "+": "+", "-": "−", "*": "×", "/": "÷" };
+
+    const state = {
+      current: "0",       // number being typed / shown
+      previous: null,     // left operand
+      operator: null,     // pending operator
+      resetNext: false,   // next digit starts a new number
+    };
+
+    const resultEl = document.getElementById("result");
+    const expressionEl = document.getElementById("expression");
+
+    function compute(a, b, op) {
+      switch (op) {
+        case "+": return a + b;
+        case "-": return a - b;
+        case "*": return a * b;
+        case "/": return b === 0 ? NaN : a / b;
+      }
+    }
+
+    // Round away floating-point noise (0.1 + 0.2 -> 0.3)
+    function format(n) {
+      if (!isFinite(n)) return "Error";
+      return String(parseFloat(n.toPrecision(12)));
+    }
+
+    function inputDigit(d) {
+      if (state.current === "Error" || state.resetNext) {
+        state.current = d;
+        state.resetNext = false;
+      } else {
+        state.current = state.current === "0" ? d : state.current + d;
+      }
+    }
+
+    function inputDecimal() {
+      if (state.current === "Error" || state.resetNext) {
+        state.current = "0.";
+        state.resetNext = false;
+      } else if (!state.current.includes(".")) {
+        state.current += ".";
+      }
+    }
+
+    function chooseOperator(op) {
+      if (state.current === "Error") return;
+      // Chain operations: 2 + 3 + -> shows 5
+      if (state.operator && !state.resetNext) {
+        state.current = format(compute(parseFloat(state.previous), parseFloat(state.current), state.operator));
+      }
+      state.previous = state.current;
+      state.operator = op;
+      state.resetNext = true;
+    }
+
+    function equals() {
+      if (!state.operator || state.current === "Error") return;
+      const a = state.previous, b = state.current, op = state.operator;
+      state.current = format(compute(parseFloat(a), parseFloat(b), op));
+      expressionEl.textContent = `${a} ${SYMBOLS[op]} ${b} =`;
+      state.previous = null;
+      state.operator = null;
+      state.resetNext = true;
+      return true;
+    }
+
+    function clearAll() {
+      state.current = "0";
+      state.previous = null;
+      state.operator = null;
+      state.resetNext = false;
+    }
+
+    function toggleSign() {
+      if (state.current === "Error" || state.current === "0") return;
+      state.current = state.current.startsWith("-") ? state.current.slice(1) : "-" + state.current;
+    }
+
+    function percent() {
+      if (state.current === "Error") return;
+      state.current = format(parseFloat(state.current) / 100);
+    }
+
+    function backspace() {
+      if (state.resetNext || state.current === "Error") return;
+      state.current = state.current.length > 1 && state.current !== "-0"
+        ? state.current.slice(0, -1)
+        : "0";
+      if (state.current === "-") state.current = "0";
+    }
+
+    function render(keepExpression) {
+      resultEl.textContent = state.current;
+      if (!keepExpression) {
+        expressionEl.textContent = state.operator ? `${state.previous} ${SYMBOLS[state.operator]}` : "";
+      }
+      document.querySelectorAll("button.op").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.op === state.operator && state.resetNext);
+      });
+    }
+
+    function handle(key) {
+      let keepExpression = false;
+      if (/^[0-9]$/.test(key)) inputDigit(key);
+      else if (key === ".") inputDecimal();
+      else if (key in SYMBOLS) chooseOperator(key);
+      else if (key === "=") keepExpression = equals();
+      else if (key === "clear") clearAll();
+      else if (key === "sign") toggleSign();
+      else if (key === "%") percent();
+      else if (key === "back") backspace();
+      else return;
+      render(keepExpression);
+    }
+
+    document.querySelector(".keys").addEventListener("click", e => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const { digit, op, action } = btn.dataset;
+      if (digit) handle(digit);
+      else if (op) handle(op);
+      else handle({ clear: "clear", sign: "sign", percent: "%", decimal: ".", equals: "=" }[action]);
+      btn.blur();
+    });
+
+    document.addEventListener("keydown", e => {
+      const map = { Enter: "=", "=": "=", Escape: "clear", Backspace: "back", Delete: "clear", ",": "." };
+      const key = map[e.key] ?? e.key;
+      if (/^[0-9]$/.test(key) || key in SYMBOLS || [".", "=", "%", "clear", "back"].includes(key)) {
+        e.preventDefault();
+        handle(key);
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
